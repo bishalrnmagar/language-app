@@ -1,0 +1,45 @@
+[project]
+name = "nihongo"
+version = "0.1.0"
+description = "JLPT Grammar Study Tracker with FastAPI and Supabase"
+requires-python = ">=3.13"
+dependencies = [
+    "beautifulsoup4>=4.14.3",
+    "fastapi>=0.115.0",
+    "lxml>=6.0.4",
+    "pydantic[email]>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.2.2",
+    "requests>=2.33.1",
+    "supabase>=2.28.3",
+    "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.11.6",
+    "pre-commit>=4.2.0",
+    "detect-secrets>=1.5.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "B",     # flake8-bugbear
+    "S",     # flake8-bandit (security)
+    "UP",    # pyupgrade
+]
+ignore = [
+    "S101",  # allow assert in tests
+    "B008",  # allow Depends() in FastAPI argument defaults — this is standard FastAPI pattern
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scraper/*" = ["S113"]  # allow requests without timeout override in scraper (already has timeout)
