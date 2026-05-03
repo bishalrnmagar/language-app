@@ -18,8 +18,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ruff>=0.11.6",
-    "pre-commit>=4.2.0",
-    "detect-secrets>=1.5.0",
 ]
 
 [tool.ruff]
