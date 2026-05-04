@@ -5,8 +5,9 @@ class MarkReadRequest(BaseModel):
     vocab_id: int
 
 
-class MarkGrammarReadRequest(BaseModel):
-    grammar_id: int
+class MarkKanjiReadRequest(BaseModel):
+    kanji_id: int
+
 
 
 class ProgressStats(BaseModel):

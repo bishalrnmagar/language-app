@@ -1,16 +1,13 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.dependencies import get_current_user, get_db
-from app.schemas.progress import MarkGrammarReadRequest, MarkReadRequest
-from app.services.grammar import (
-    get_grammar_stats,
-    get_studied_grammar,
-    mark_grammar_read,
-)
+from app.schemas.progress import MarkKanjiReadRequest, MarkReadRequest
 from app.services.progress import (
     get_progress_stats,
+    get_studied_kanji,
     get_studied_vocab,
     mark_as_read,
+    mark_kanji_as_read,
 )
 from supabase import Client
 
@@ -23,7 +20,33 @@ def mark_read(
     db: Client = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    data = mark_as_read(db, user.id, body.vocab_id)
+    try:
+        data = mark_as_read(db, user.id, body.vocab_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return {"data": data}
+
+
+@router.post("/kanji/read")
+def mark_kanji_read(
+    body: MarkKanjiReadRequest,
+    db: Client = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    try:
+        data = mark_kanji_as_read(db, user.id, body.kanji_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return {"data": data}
+
+
+@router.get("/kanji")
+def get_kanji_progress(
+    level: str | None = Query(None, description="Filter by JLPT level"),
+    db: Client = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    data = get_studied_kanji(db, user.id, level=level)
     return {"data": data}
 
 
@@ -35,34 +58,6 @@ def get_progress(
 ):
     data = get_studied_vocab(db, user.id, level=level)
     return {"data": data}
-
-
-@router.post("/grammar/read")
-def mark_grammar(
-    body: MarkGrammarReadRequest,
-    db: Client = Depends(get_db),
-    user: dict = Depends(get_current_user),
-):
-    data = mark_grammar_read(db, user.id, body.grammar_id)
-    return {"data": data}
-
-
-@router.get("/grammar")
-def get_grammar_progress(
-    level: str | None = Query(None, description="Filter by JLPT level"),
-    db: Client = Depends(get_db),
-    user: dict = Depends(get_current_user),
-):
-    data = get_studied_grammar(db, user.id, level=level)
-    return {"data": data}
-
-
-@router.get("/grammar/stats")
-def grammar_stats(
-    db: Client = Depends(get_db),
-    user: dict = Depends(get_current_user),
-):
-    return get_grammar_stats(db, user.id)
 
 
 @router.get("/stats")
