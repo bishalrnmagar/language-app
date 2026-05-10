@@ -29,8 +29,14 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${notoSansJP.variable} h-full antialiased font-sans`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("nihongo_theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme:dark)").matches;if(d)document.documentElement.classList.add("dark")}catch(e){}})()`,
+          }}
+        />
         <AuthProvider>
           {children}
           <Toaster />

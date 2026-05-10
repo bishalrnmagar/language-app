@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { useKanjiList, useKanjiProgress } from "@/hooks/use-api";
-import { createApiClient } from "@/lib/api";
+import { useApi, useKanjiList, useKanjiProgress } from "@/hooks/use-api";
 import { LevelSelector } from "@/components/level-selector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export default function KanjiPage() {
-  const { token } = useAuth();
+  const api = useApi();
   const [level, setLevel] = useState("N5");
   const [offset, setOffset] = useState(0);
   const limit = 50;
@@ -33,7 +31,6 @@ export default function KanjiPage() {
   }
 
   async function markRead(kanjiId: number) {
-    if (!token) return;
     mutateProgress(
       (current) => {
         if (!current) return current;
@@ -43,7 +40,7 @@ export default function KanjiPage() {
     );
     toast.success("Marked as studied");
     try {
-      await createApiClient(token).progress.markKanjiRead(kanjiId);
+      await api.progress.markKanjiRead(kanjiId);
       mutateProgress();
     } catch (err) {
       mutateProgress();

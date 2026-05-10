@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -16,13 +17,12 @@ const NAV_ITEMS = [
 
 export function Nav() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
 
   function handleLogout() {
     logout();
-    router.push("/login");
+    window.location.href = "/login";
   }
 
   return (
@@ -66,8 +66,12 @@ export function Nav() {
           ))}
         </nav>
         <Separator className="my-3" />
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="truncate px-3 text-xs text-muted-foreground">{user?.email}</p>
+          <Link href="/profile" onClick={() => setOpen(false)}>
+            <Button variant="ghost" size="sm" className="w-full justify-start">Profile</Button>
+          </Link>
+          <ThemeToggle />
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleLogout}>
             Sign out
           </Button>
@@ -93,8 +97,12 @@ export function Nav() {
           ))}
         </nav>
         <Separator className="my-3" />
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="truncate px-3 text-xs text-muted-foreground">{user?.email}</p>
+          <Link href="/profile">
+            <Button variant="ghost" size="sm" className="w-full justify-start">Profile</Button>
+          </Link>
+          <ThemeToggle />
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleLogout}>
             Sign out
           </Button>

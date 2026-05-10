@@ -39,7 +39,7 @@ def complete(
     db: Client = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    return complete_quiz(db, quiz_id)
+    return complete_quiz(db, quiz_id, user.id)
 
 
 @router.get("/history")

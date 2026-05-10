@@ -12,17 +12,14 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Dashboard</h1>
 
-      {error ? (
-        <p className="text-destructive">Error loading stats: {error.message}</p>
-      ) : !vocabStats && isLoading ? (
-        <p className="text-muted-foreground">Loading stats...</p>
-      ) : (
-        <div className={`grid gap-4 grid-cols-2 lg:grid-cols-4 transition-opacity ${isValidating ? "opacity-60" : ""}`}>
-          <StatsCard title="Vocab Studied" value={vocabStats?.total_studied ?? 0} />
-          <StatsCard title="Kanji Studied" value={vocabStats?.kanji_studied ?? 0} />
-          <LevelBreakdown title="Vocab by Level" data={vocabStats?.by_level} />
-          <LevelBreakdown title="Kanji by Level" data={vocabStats?.kanji_by_level} />
-        </div>
+      <div className={`grid gap-4 grid-cols-2 lg:grid-cols-4 transition-opacity ${isValidating || isLoading ? "opacity-60" : ""}`}>
+        <StatsCard title="Vocab Studied" value={vocabStats?.total_studied ?? 0} loading={!vocabStats && isLoading} />
+        <StatsCard title="Kanji Studied" value={vocabStats?.kanji_studied ?? 0} loading={!vocabStats && isLoading} />
+        <LevelBreakdown title="Vocab by Level" data={vocabStats?.by_level} loading={!vocabStats && isLoading} />
+        <LevelBreakdown title="Kanji by Level" data={vocabStats?.kanji_by_level} loading={!vocabStats && isLoading} />
+      </div>
+      {error && (
+        <p className="text-sm text-destructive">Could not load stats: {error.message}</p>
       )}
 
       <div className="flex gap-3 flex-wrap">
@@ -34,27 +31,36 @@ export default function DashboardPage() {
   );
 }
 
-function StatsCard({ title, value }: { title: string; value: number }) {
+function StatsCard({ title, value, loading }: { title: string; value: number; loading?: boolean }) {
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-3xl font-bold">{value}</p>
+        {loading ? (
+          <div className="h-9 w-16 animate-pulse rounded bg-muted" />
+        ) : (
+          <p className="text-3xl font-bold">{value}</p>
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function LevelBreakdown({ title, data }: { title: string; data?: Record<string, number> }) {
+function LevelBreakdown({ title, data, loading }: { title: string; data?: Record<string, number>; loading?: boolean }) {
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        {data && Object.keys(data).length > 0 ? (
+        {loading ? (
+          <div className="space-y-2">
+            <div className="h-4 w-full animate-pulse rounded bg-muted" />
+            <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+          </div>
+        ) : data && Object.keys(data).length > 0 ? (
           <div className="space-y-1">
             {Object.entries(data)
               .sort(([a], [b]) => a.localeCompare(b))

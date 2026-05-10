@@ -1,47 +1,56 @@
-# Nihongo - JLPT Grammar Study Tracker
+# Nihongo - JLPT Study Tracker
 
-A JLPT grammar study tracker built with FastAPI and Supabase. Scrapes grammar data from the web, tracks your study progress, and generates weekly quizzes from what you've learned.
+A full-stack JLPT study tracker. Browse vocabulary and kanji (N5–N1), track study progress, take MCQ quizzes, and monitor your learning over time.
+
+## Stack
+
+- **Backend** — FastAPI + Supabase (Python 3.13)
+- **Frontend** — Next.js 16 + Tailwind v4 + shadcn/ui
+- **Auth** — Email/password via Supabase Auth (JWT)
+- **Database** — PostgreSQL (Supabase) with Row Level Security
+- **Data** — 1,500+ vocab and 1,300+ kanji scraped from JLPT Sensei
 
 ## Features
 
-- **REST API** - FastAPI backend with auto-generated docs at `/docs`
-- **Vocab scraper** - Scrapes JLPT grammar tables (N1-N5) with automatic pagination, or loads from local JSON files
-- **Duplicate detection** - Automatically skips rows that already exist in Supabase or JSON output
-- **Study tracking** - Mark grammar points as read/studied, track review counts
-- **Weekly quizzes** - Auto-generated from vocab you studied that week
-- **Auth** - Google, GitHub, and other OAuth providers via Supabase Auth
-- **Row Level Security** - Each user can only access their own data
+- Browse vocab and kanji by JLPT level with pagination
+- Mark items as studied (optimistic UI updates)
+- MCQ quizzes generated from vocab + kanji studied that week
+- Quiz history with score tracking
+- Dashboard with study stats and level breakdowns
+- Profile page with display name and preferred level
+- Dark mode with system preference detection
+- Mobile-responsive with slide-out navigation
+- SWR client-side caching (30s dedup, keep previous data)
+- Middleware route protection (server + client)
 
 ## Project Structure
 
 ```
 nihongo/
-├── app/
-│   ├── main.py             # FastAPI entry point + CORS
-│   ├── config.py           # Pydantic Settings (env vars)
-│   ├── database.py         # Supabase client
-│   ├── dependencies.py     # Auth dependency (JWT validation)
+├── app/                        # FastAPI backend
+│   ├── main.py                 # Entry point + CORS
+│   ├── config.py               # Pydantic Settings
+│   ├── database.py             # Supabase client
+│   ├── dependencies.py         # Auth dependency (JWT)
 │   ├── routers/
-│   │   ├── auth.py         # Sign-up, sign-in, OAuth, profile
-│   │   ├── vocab.py        # List and get vocab items
-│   │   ├── progress.py     # Mark as read, study history, stats
-│   │   └── quiz.py         # Generate, answer, complete, history
-│   ├── schemas/
-│   │   ├── auth.py         # Auth request/response models
-│   │   ├── vocab.py        # Vocab models
-│   │   ├── progress.py     # Progress models
-│   │   └── quiz.py         # Quiz models
-│   └── services/
-│       ├── progress.py     # Progress business logic
-│       └── quiz.py         # Quiz business logic
-├── scraper/
-│   └── scraper.py          # Web scraper CLI tool
-├── scraped_data/            # JSON output files (one per URL)
-├── supabase/
-│   └── migrations/
-│       └── 001_initial_schema.sql
-├── .env.example
-├── .gitignore
+│   │   ├── auth.py             # Signup, signin, signout, profile
+│   │   ├── vocab.py            # List/get vocab items
+│   │   ├── kanji.py            # List/get kanji items
+│   │   ├── progress.py         # Mark as read, stats (vocab + kanji)
+│   │   └── quiz.py             # Generate, answer, complete, history
+│   ├── schemas/                # Pydantic request/response models
+│   └── services/               # Business logic
+├── frontend/                   # Next.js app
+│   └── src/
+│       ├── app/                # App Router pages
+│       │   ├── (auth)/         # Login, signup
+│       │   └── (main)/         # Dashboard, vocab, kanji, quiz, profile
+│       ├── components/         # UI components (nav, auth-provider, etc.)
+│       ├── hooks/              # useAuth, useApi, SWR hooks
+│       └── lib/                # API client, types
+├── scraper/                    # JLPT data scraper
+│   └── scrape_all.py           # Batch scraper for all levels
+├── supabase/migrations/        # SQL migration files
 └── pyproject.toml
 ```
 
@@ -49,72 +58,52 @@ nihongo/
 
 | Table | Purpose |
 |-------|---------|
-| `vocab` | Scraped JLPT grammar data (english, japanese, meaning, level) |
-| `profiles` | User profiles, auto-created on sign-up via trigger |
-| `user_vocab_progress` | Tracks which vocab a user has studied and when |
-| `quizzes` | Weekly quiz records with scores |
-| `quiz_questions` | Individual questions within a quiz |
+| `vocab` | JLPT vocabulary (english, japanese, meaning, level) |
+| `kanji` | JLPT kanji (kanji, onyomi, kunyomi, meaning, level) |
+| `profiles` | User profiles, auto-created on signup |
+| `user_vocab_progress` | Tracks vocab study progress per user |
+| `user_kanji_progress` | Tracks kanji study progress per user |
+| `quizzes` | Quiz records with scores |
+| `quiz_questions` | Questions (vocab or kanji) within a quiz |
 
 ## Setup
 
-### 1. Install dependencies
+### Backend
 
 ```bash
+# Install dependencies
 uv sync
-```
 
-### 2. Create a Supabase project
-
-Go to [supabase.com](https://supabase.com) and create a new project.
-
-### 3. Run the database migration
-
-Copy the contents of `supabase/migrations/001_initial_schema.sql` into **Supabase Dashboard > SQL Editor > New Query** and run it.
-
-### 4. Enable OAuth providers
-
-Go to **Supabase Dashboard > Authentication > Providers** and enable the providers you want (Google, GitHub, etc.). Each provider requires OAuth credentials from their respective developer console.
-
-### 5. Configure environment variables
-
-```bash
+# Configure environment
 cp .env.example .env
+# Fill in SUPABASE_URL and SUPABASE_KEY
+
+# Run database migrations (in Supabase SQL Editor)
+# 1. supabase/migrations/001_initial_schema.sql
+# 2. supabase/migrations/002_kanji_table.sql
+# 3. supabase/migrations/003_quiz_kanji_support.sql
+
+# Seed data
+python -m scraper.scrape_all
+
+# Start API
+uvicorn app.main:app --reload --port 8002
 ```
 
-Fill in your values:
-
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=your-anon-key
-SUPABASE_TABLE=vocab
-OAUTH_REDIRECT_URL=http://localhost:3000/auth/callback
-```
-
-### 6. Seed vocab data
+### Frontend
 
 ```bash
-python -m scraper.scraper --normalize --output supabase
+cd frontend
+
+# Install dependencies
+npm install
+
+# Configure environment
+echo "NEXT_PUBLIC_API_URL=http://localhost:8002" > .env.local
+
+# Start dev server
+npm run dev
 ```
-
-To save as JSON instead (files go to `scraped_data/`):
-
-```bash
-python -m scraper.scraper --normalize --output json
-```
-
-To load from a local JSON file into Supabase:
-
-```bash
-python -m scraper.scraper --input scraped_data/complete_jlpt_grammar_list.json --normalize --output supabase
-```
-
-### 7. Run the API
-
-```bash
-uvicorn app.main:app --reload
-```
-
-API docs available at `http://localhost:8000/docs`.
 
 ## API Endpoints
 
@@ -123,61 +112,42 @@ API docs available at `http://localhost:8000/docs`.
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/auth/signup` | Register with email/password |
-| POST | `/auth/signin` | Sign in with email/password |
-| POST | `/auth/oauth` | Get OAuth URL (Google, GitHub, etc.) |
+| POST | `/auth/signin` | Sign in |
 | POST | `/auth/signout` | Sign out |
-| GET | `/auth/me` | Get current user |
-| GET | `/auth/profile` | Get user profile |
-| PATCH | `/auth/profile` | Update profile (display_name, preferred_level) |
+| GET | `/auth/me` | Current user |
+| GET | `/auth/profile` | Get profile |
+| PATCH | `/auth/profile` | Update profile |
 
-### Vocab
+### Vocab & Kanji
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/vocab/` | List vocab (filter by level, paginate) |
-| GET | `/vocab/{id}` | Get single vocab item |
+| GET | `/vocab/{id}` | Get single vocab |
+| GET | `/kanji/` | List kanji (filter by level, paginate) |
+| GET | `/kanji/{id}` | Get single kanji |
 
 ### Progress
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/progress/read` | Mark a vocab item as studied |
-| GET | `/progress/` | Get all studied vocab (filter by level) |
-| GET | `/progress/stats` | Get study stats (total, by level) |
+| POST | `/progress/read` | Mark vocab as studied |
+| POST | `/progress/kanji/read` | Mark kanji as studied |
+| GET | `/progress/` | Studied vocab list |
+| GET | `/progress/kanji` | Studied kanji list |
+| GET | `/progress/stats` | Study stats (vocab + kanji) |
 
 ### Quiz
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/quiz/generate` | Generate a weekly quiz |
-| POST | `/quiz/answer` | Submit an answer |
-| POST | `/quiz/{id}/complete` | Finalize quiz and get score |
-| GET | `/quiz/history` | Past completed quizzes |
-| GET | `/quiz/pending` | Resume an incomplete quiz |
+| POST | `/quiz/generate` | Generate MCQ quiz (vocab + kanji) |
+| POST | `/quiz/answer` | Submit answer |
+| POST | `/quiz/{id}/complete` | Finalize and score |
+| GET | `/quiz/history` | Past quizzes |
+| GET | `/quiz/pending` | Resume incomplete quiz |
 
-All endpoints except `/auth/signup`, `/auth/signin`, `/auth/oauth`, and `/health` require a `Authorization: Bearer <token>` header.
-
-## Scraper Options
-
-```bash
-python -m scraper.scraper --help
-```
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--url` | jlptsensei.com grammar list | URL to scrape |
-| `--input` | — | Load from a local JSON file instead of scraping |
-| `--output` | `auto` | `supabase`, `json`, or `auto` |
-| `--max-pages` | `50` | Max pages to follow |
-| `--delay` | `1.5` | Seconds between page fetches |
-| `--table-index` | `0` | Which table on the page (0-based) |
-| `--table-name` | env `SUPABASE_TABLE` | Supabase table to write to |
-| `--json-file` | auto from URL | Output filename (auto-derived from URL if omitted) |
-| `--normalize` | off | Normalize grammar columns to consistent schema |
-
-Each URL produces its own JSON file in `scraped_data/`. Running the scraper again for the same URL merges new rows instead of overwriting.
-
-Duplicate detection is built in — when writing to Supabase, existing rows are checked by `english` + `japanese` match and skipped. When writing to JSON, rows are deduplicated by content. This makes it safe to re-run imports without creating duplicates.
+All endpoints except auth require `Authorization: Bearer <token>`.
 
 ## License
 

@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { useVocabList, useVocabProgress } from "@/hooks/use-api";
-import { createApiClient } from "@/lib/api";
+import { useApi, useVocabList, useVocabProgress } from "@/hooks/use-api";
 import { LevelSelector } from "@/components/level-selector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export default function VocabPage() {
-  const { token } = useAuth();
+  const api = useApi();
   const [level, setLevel] = useState("N5");
   const [offset, setOffset] = useState(0);
   const limit = 50;
@@ -33,7 +31,6 @@ export default function VocabPage() {
   }
 
   async function markRead(vocabId: number) {
-    if (!token) return;
     mutateProgress(
       (current) => {
         if (!current) return current;
@@ -43,7 +40,7 @@ export default function VocabPage() {
     );
     toast.success("Marked as studied");
     try {
-      await createApiClient(token).progress.markRead(vocabId);
+      await api.progress.markRead(vocabId);
       mutateProgress();
     } catch (err) {
       mutateProgress();

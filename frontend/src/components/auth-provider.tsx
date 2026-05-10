@@ -19,27 +19,37 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 const TOKEN_KEY = "nihongo_token";
 const REFRESH_KEY = "nihongo_refresh";
 
+function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(getStoredToken);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const stored = localStorage.getItem(TOKEN_KEY);
     if (!stored) {
+      setToken(null);
       setIsLoading(false);
+      document.cookie = "nihongo_token=; path=/; max-age=0";
       return;
     }
+    if (!token) setToken(stored);
     const api = createApiClient(stored);
     api.auth
       .me()
       .then((res) => {
         setUser(res.user);
-        setToken(stored);
       })
       .catch(() => {
+        setToken(null);
+        setUser(null);
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(REFRESH_KEY);
+        document.cookie = "nihongo_token=; path=/; max-age=0";
       })
       .finally(() => setIsLoading(false));
   }, []);

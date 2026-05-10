@@ -93,7 +93,8 @@ def get_progress_stats(client: Client, user_id: str) -> dict:
     )
     vocab_levels: dict[str, int] = {}
     for row in vocab_by_level.data:
-        lvl = row.get("vocab", {}).get("level", "?")
+        vocab = row.get("vocab") or {}
+        lvl = vocab.get("level") or "?"
         vocab_levels[lvl] = vocab_levels.get(lvl, 0) + 1
 
     kanji_total = (
@@ -107,7 +108,8 @@ def get_progress_stats(client: Client, user_id: str) -> dict:
     )
     kanji_levels: dict[str, int] = {}
     for row in kanji_by_level.data:
-        lvl = row.get("kanji", {}).get("level", "?")
+        kanji = row.get("kanji") or {}
+        lvl = kanji.get("level") or "?"
         kanji_levels[lvl] = kanji_levels.get(lvl, 0) + 1
 
     return {

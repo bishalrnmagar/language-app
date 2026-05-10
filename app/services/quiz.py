@@ -124,10 +124,11 @@ def answer_question(
     return {"is_correct": is_correct, "data": res.data}
 
 
-def complete_quiz(client: Client, quiz_id: str) -> dict:
+def complete_quiz(client: Client, quiz_id: str, user_id: str) -> dict:
     questions = (client.table("quiz_questions").select("*").eq("quiz_id", quiz_id).execute()).data
 
     correct = sum(1 for q in questions if q.get("is_correct"))
+    total = len(questions)
 
     quiz_res = (
         client.table("quizzes")
@@ -136,8 +137,12 @@ def complete_quiz(client: Client, quiz_id: str) -> dict:
             "completed_at": datetime.now(UTC).isoformat(),
         })
         .eq("id", quiz_id)
+        .eq("user_id", user_id)
         .execute()
     )
+
+    if not quiz_res.data:
+        return {"quiz_id": quiz_id, "score": 0, "total": 0, "percentage": 0}
 
     quiz = quiz_res.data[0]
     for q in questions:
@@ -154,8 +159,8 @@ def complete_quiz(client: Client, quiz_id: str) -> dict:
     return {
         "quiz_id": quiz_id,
         "score": correct,
-        "total": len(questions),
-        "percentage": round(correct / len(questions) * 100) if questions else 0,
+        "total": total,
+        "percentage": round(correct / total * 100) if total > 0 else 0,
     }
 
 
@@ -196,15 +201,16 @@ def get_pending_quiz(client: Client, user_id: str) -> dict | None:
         if row.get("meaning"):
             all_meanings.add(row["meaning"])
 
-    for q in quiz.get("quiz_questions", []):
+    questions = quiz.pop("quiz_questions", [])
+    for q in questions:
         q_type = q.get("question_type", "vocab")
         if q_type == "kanji":
-            kanji = q.get("kanji", {}) or {}
+            kanji = q.get("kanji") or {}
             correct = kanji.get("meaning", "")
             q["display"] = kanji.get("kanji", "")
             q["correct_answer"] = correct
         else:
-            vocab = q.get("vocab", {}) or {}
+            vocab = q.get("vocab") or {}
             correct = vocab.get("english", "")
             q["display"] = vocab.get("japanese", "")
             q["correct_answer"] = correct
@@ -212,8 +218,9 @@ def get_pending_quiz(client: Client, user_id: str) -> dict | None:
             all_meanings.add(correct)
 
     meanings_list = list(all_meanings)
-    for q in quiz.get("quiz_questions", []):
+    for q in questions:
         correct = q.get("correct_answer", "")
         q["choices"] = _generate_choices(correct, meanings_list) if correct else []
 
+    quiz["questions"] = questions
     return quiz

@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { usePendingQuiz, useQuizHistory } from "@/hooks/use-api";
-import { createApiClient } from "@/lib/api";
-import type { Quiz, QuizQuestion, QuizResult } from "@/lib/types";
+import { useApi, usePendingQuiz, useQuizHistory } from "@/hooks/use-api";
+import type { Quiz, QuizResult } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +19,7 @@ interface LocalAnswer {
 }
 
 export default function QuizPage() {
-  const { token } = useAuth();
+  const api = useApi();
   const { data: pendingData } = usePendingQuiz();
   const { data: historyData, mutate: mutateHistory } = useQuizHistory();
   const [stage, setStage] = useState<Stage>("start");
@@ -54,10 +52,9 @@ export default function QuizPage() {
   }, [pendingData, stage]);
 
   async function generateQuiz() {
-    if (!token) return;
     setLoading(true);
     try {
-      const res = await createApiClient(token).quiz.generate(numQuestions);
+      const res = await api.quiz.generate(numQuestions);
       if ("error" in res) {
         toast.error(res.error as string);
         return;
@@ -75,7 +72,7 @@ export default function QuizPage() {
   }
 
   async function selectChoice(choice: string) {
-    if (!token || !quiz?.questions) return;
+    if (!quiz?.questions) return;
     const question = quiz.questions[currentIndex];
     if (!question) return;
 
@@ -91,7 +88,7 @@ export default function QuizPage() {
     setAnswers(newAnswers);
 
     try {
-      await createApiClient(token).quiz.answer(
+      await api.quiz.answer(
         question.id,
         choice,
         correctAnswer,
@@ -103,7 +100,7 @@ export default function QuizPage() {
     if (currentIndex + 1 >= quiz.questions.length) {
       setSubmitting(true);
       try {
-        const quizResult = await createApiClient(token).quiz.complete(quiz.id);
+        const quizResult = await api.quiz.complete(quiz.id);
         setResult(quizResult);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to complete quiz");
